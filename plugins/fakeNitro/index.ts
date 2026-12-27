@@ -126,6 +126,13 @@ const settings = definePluginSettings({
     },
 });
 
+function spoofPremium(user: Record<string, any>): void {
+    user.premium_type = 2;
+    // Phoenix ignores premium_type while the perks bitmask is present.
+    delete user.perks;
+    delete user.premium_state;
+}
+
 function canUseEmotes(): boolean {
     return realPremiumType > 0;
 }
@@ -482,7 +489,7 @@ definePlugin({
             realPremiumType = incoming;
             capturedRealPremium = true;
             if (settings.store.enableStreamQualityBypass && data?.user && !incoming) {
-                data.user.premium_type = 2;
+                spoofPremium(data.user);
                 didSpoofPremium = true;
                 return data;
             }
@@ -497,7 +504,7 @@ definePlugin({
                 realPremiumType = data.premium_type;
                 capturedRealPremium = true;
                 if (settings.store.enableStreamQualityBypass && !data.premium_type) {
-                    data.premium_type = 2;
+                    spoofPremium(data);
                     didSpoofPremium = true;
                     return data;
                 }

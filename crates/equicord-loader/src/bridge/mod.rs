@@ -494,7 +494,8 @@ pub(crate) fn dispatch_input_notification(event: &str) {
 }
 
 fn ask(event: &str, data: &str) -> Verdict {
-    if STALLED.load(Ordering::Relaxed) {
+    // READY comes once per session, so it waits out a stall that plugin loading caused.
+    if STALLED.load(Ordering::Relaxed) && event != "READY" {
         return Verdict::Pass;
     }
     let (reply, answer) = sync_channel(1);

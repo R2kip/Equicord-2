@@ -43,6 +43,12 @@ pub fn locate_limitless_screenshare(image: &Image) -> Result<usize, String> {
     }
 }
 
+fn unlocks_stream_quality() -> bool {
+    settings_model::get_or("plugins.LimitlessScreenshare.enabled", false)
+        || (settings_model::get_or("plugins.FakeNitro.enabled", false)
+            && settings_model::get_or("plugins.FakeNitro.enableStreamQualityBypass", true))
+}
+
 extern "C-unwind" fn screenshare_quality_detour(
     a0: usize,
     a1: usize,
@@ -51,7 +57,7 @@ extern "C-unwind" fn screenshare_quality_detour(
     a4: usize,
     a5: usize,
 ) -> u8 {
-    if settings_model::get_or("plugins.LimitlessScreenshare.enabled", false) {
+    if unlocks_stream_quality() {
         return 1;
     }
     let orig = SCREENSHARE_TRAMP.load(Ordering::Acquire);
@@ -84,6 +90,18 @@ pub fn install(image: &Image) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fake_nitro_unlocks_stream_quality() {
+        let _home = settings_model::tests::Home::new("stream-quality");
+        settings_model::set("plugins.LimitlessScreenshare.enabled", false);
+        settings_model::set("plugins.FakeNitro.enabled", false);
+        assert!(!unlocks_stream_quality());
+        settings_model::set("plugins.FakeNitro.enabled", true);
+        assert!(unlocks_stream_quality());
+        settings_model::set("plugins.FakeNitro.enableStreamQualityBypass", false);
+        assert!(!unlocks_stream_quality());
+    }
 
     #[test]
     fn locates_the_sites() {

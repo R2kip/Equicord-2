@@ -7997,6 +7997,23 @@ fn message_fetch_timer_in_role_save_favorite_gifs_and_song_link() {
 }
 
 #[test]
+fn fake_nitro_drops_the_perks_that_override_the_spoofed_premium_type() {
+    let mut rig = Rig::new();
+    rig.builtin("FakeNitro");
+    let user = json!({ "id": "100", "premium_type": 0, "perks": { "active_perks_bitmask": "0" }, "premium_state": {} });
+    let events = [("READY", json!({ "user": user })), ("USER_UPDATE", user.clone())];
+    for (event, data) in events {
+        let Some(Verdict::Replace(out)) = rig.before(event, &data.to_string()) else {
+            panic!("{event} was not rewritten");
+        };
+        let out: Value = serde_json::from_str(&out).unwrap();
+        let user = out.get("user").unwrap_or(&out);
+        assert_eq!(*user, json!({ "id": "100", "premium_type": 2 }), "{event}");
+    }
+    plugins::unregister("FakeNitro");
+}
+
+#[test]
 fn fake_nitro_marks_local_media_and_preserves_unrelated_images() {
     let mut rig = Rig::new();
     let plugin = "FakeNitro";
